@@ -649,6 +649,15 @@ public abstract class AbstractNestablePropertyAccessor extends AbstractPropertyA
 						int index = Integer.parseInt(key);
 						List<Object> list = (List<Object>) value;
 						growCollectionIfNecessary(list, index, indexedPropertyName, ph, i + 1);
+						// Reject an out-of-bounds index unless auto-growing is enabled with an explicit
+						// (non-default) limit and the index is within it, in which case the List may
+						// create the element on demand.
+						if (index < 0 || (index >= list.size() && (!isAutoGrowNestedPaths() ||
+								this.autoGrowCollectionLimit == Integer.MAX_VALUE || index >= this.autoGrowCollectionLimit))) {
+							throw new InvalidPropertyException(getRootClass(), this.nestedPath + propertyName,
+									"Cannot get element with index " + index + " from List of size " +
+											list.size() + ", accessed using property path '" + propertyName + "'");
+						}
 						value = list.get(index);
 					}
 					else if (value instanceof Set) {
