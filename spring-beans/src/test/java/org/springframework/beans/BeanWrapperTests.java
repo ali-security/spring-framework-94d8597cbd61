@@ -25,6 +25,7 @@ import org.junit.Test;
 
 import org.springframework.core.OverridingClassLoader;
 import org.springframework.core.io.DefaultResourceLoader;
+import org.springframework.core.io.UrlResource;
 import org.springframework.tests.sample.beans.TestBean;
 
 import static org.junit.Assert.*;
@@ -147,7 +148,7 @@ public final class BeanWrapperTests extends AbstractPropertyAccessorTests {
 	}
 
 	@Test
-	public void propertyDescriptors() {
+	public void propertyDescriptors() throws Exception {
 		TestBean target = new TestBean();
 		target.setSpouse(new TestBean());
 		BeanWrapper accessor = createAccessor(target);
@@ -181,6 +182,26 @@ public final class BeanWrapperTests extends AbstractPropertyAccessorTests {
 		OverridingClassLoader ocl = new OverridingClassLoader(getClass().getClassLoader());
 		accessor.setPropertyValue("classLoader", ocl);
 		assertSame(ocl, accessor.getPropertyValue("classLoader"));
+
+		accessor = createAccessor(new UrlResource("https://spring.io"));
+
+		assertFalse(accessor.isReadableProperty("class.package"));
+		assertFalse(accessor.isReadableProperty("class.module"));
+		assertFalse(accessor.isReadableProperty("class.classLoader"));
+		assertTrue(accessor.isReadableProperty("class.name"));
+		assertTrue(accessor.isReadableProperty("class.simpleName"));
+		assertTrue(accessor.isReadableProperty("URL.protocol"));
+		assertTrue(accessor.isReadableProperty("URL.host"));
+		assertTrue(accessor.isReadableProperty("URL.port"));
+		assertTrue(accessor.isReadableProperty("URL.file"));
+		assertFalse(accessor.isReadableProperty("URL.content"));
+		assertFalse(accessor.isReadableProperty("inputStream"));
+		assertTrue(accessor.isReadableProperty("filename"));
+		assertTrue(accessor.isReadableProperty("description"));
+
+		accessor = createAccessor(new ActiveResource());
+
+		assertTrue(accessor.isReadableProperty("resource"));
 	}
 
 	@Test
@@ -384,6 +405,18 @@ public final class BeanWrapperTests extends AbstractPropertyAccessorTests {
 
 		public void setMarker(String marker) {
 			this.marker = marker;
+		}
+	}
+
+
+	public static class ActiveResource implements AutoCloseable {
+
+		public ActiveResource getResource() {
+			return this;
+		}
+
+		@Override
+		public void close() throws Exception {
 		}
 	}
 
